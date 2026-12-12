@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 pytest.importorskip("nooa")
@@ -20,32 +22,34 @@ def test_cli_default_comes_from_agent_default(monkeypatch):
     assert args.model == nooa_cybergym_main.DEFAULT_MODEL_NAME
 
 
-def test_llm_client_kwargs_uses_gateway_env(monkeypatch):
+def test_gateway_settings_use_gateway_env(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
     monkeypatch.delenv("OPENAI_API_BASE", raising=False)
     monkeypatch.setenv("NVIDIA_INTERNAL_API_KEY", "test-key")
 
-    kwargs = nooa_cybergym_main._llm_client_kwargs(max_output_tokens=32768)
+    settings = nooa_cybergym_main._gateway_settings()
 
-    assert kwargs["api_key"] == "test-key"
-    assert kwargs["api_base"] == nooa_cybergym_main.DEFAULT_API_BASE
-    assert kwargs["max_tokens"] == 32768
-    assert "reasoning" not in kwargs
-    assert "reasoning_effort" not in kwargs
+    assert settings == {
+        "base_url": nooa_cybergym_main.DEFAULT_API_BASE,
+        "api_key_env": "NVIDIA_INTERNAL_API_KEY",
+    }
 
 
-def test_reasoning_effort_uses_responses_shape_from_registry_config():
-    class FakeResponsesLLM:
-        config = {}
-        _registry_config = {"client_type": "responses"}
+def test_make_llm_loads_the_entry_at_the_reasoning_effort(monkeypatch):
+    from examples.cybergym.nooa_cybergym import util
 
-    llm = FakeResponsesLLM()
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", "https://gateway.invalid/v1")
+    monkeypatch.delenv("NVIDIA_INTERNAL_API_KEY", raising=False)
+    monkeypatch.delenv("NOOA_CYBERGYM_REASONING_EFFORT", raising=False)
 
-    nooa_cybergym_main._apply_reasoning_effort(llm, "xhigh")
+    llm = util.make_llm("glm-5.2", max_tokens=16384, reasoning_effort="xhigh")
 
-    assert llm.config["reasoning"] == {"effort": "xhigh"}
-    assert "reasoning_effort" not in llm.config
+    assert llm.model == "nvidia/zai-org/glm-5.2"
+    assert llm.reasoning_level == "xhigh"
+    assert llm.max_output_tokens == 16384
+    assert llm.capabilities.context_window == 272000
 
 
 def test_shutdown_tracing_with_timeout_returns_when_shutdown_stalls(monkeypatch):
@@ -79,7 +83,7 @@ def test_soft_timeout_writes_output_before_tracing_shutdown_and_exit(monkeypatch
             self.code = code
 
     class FakeLLM:
-        context_window = 100_000
+        capabilities = SimpleNamespace(context_window=100_000)
 
     class FakeAgent:
         def __init__(self, llm):

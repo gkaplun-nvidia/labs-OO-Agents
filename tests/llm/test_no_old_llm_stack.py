@@ -7,9 +7,9 @@ Two guards, until the old stack is removed (TODO(remove-unifiedllm)):
 - at run time: in a fresh process, ``import nooa``, one agent call and one
   Atom headless turn, both on ``nooa.llm.testing.fake_llm``, import neither
   ``nooa.unifiedllm`` nor LiteLLM;
-- in the source: no module under ``src/`` or ``packages/*/src`` imports
-  ``nooa.unifiedllm`` outside ``ALLOWED`` (the old stack itself, tests, and
-  the parts that move off it later).
+- in the source: no module under ``src/``, ``packages/*/src``, ``examples/``
+  or ``util/`` imports ``nooa.unifiedllm`` outside ``ALLOWED`` (the old stack
+  itself and the parts removed with it); tests are not scanned.
 """
 
 from __future__ import annotations
@@ -53,7 +53,12 @@ def _allowed(rel: str) -> bool:
 
 
 def _source_files() -> list[Path]:
-    roots = [ROOT / "src", *sorted((ROOT / "packages").glob("*/src"))]
+    roots = [
+        ROOT / "src",
+        *sorted((ROOT / "packages").glob("*/src")),
+        ROOT / "examples",
+        ROOT / "util",
+    ]
     files = []
     for root in roots:
         for path in sorted(root.rglob("*.py")):
@@ -65,9 +70,14 @@ def _source_files() -> list[Path]:
 
 
 def _package_of(path: Path) -> list[str]:
-    """The dotted package that ``path`` is in (``src/nooa/a/b.py`` -> ``nooa.a``)."""
+    """The dotted package that ``path`` is in (``src/nooa/a/b.py`` -> ``nooa.a``).
+
+    Outside a ``src`` directory (examples) it is the directory path, which is
+    enough to resolve relative imports within the example.
+    """
     rel = path.relative_to(ROOT).parts
-    return list(rel[rel.index("src") + 1 : -1])
+    start = rel.index("src") + 1 if "src" in rel else 0
+    return list(rel[start:-1])
 
 
 def _imported_modules(source: str, package: list[str]) -> list[tuple[int, str]]:
