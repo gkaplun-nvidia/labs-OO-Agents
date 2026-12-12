@@ -22,7 +22,6 @@ from nooa.llm import LLMResponse as CallResponse
 from nooa.llm import LLMUsage as CallUsage
 from nooa.llm.testing import fake_llm
 from nooa.llm_types import LLMResponse, LLMUsage
-from nooa.runtime._legacy_llm import legacy_llm
 from nooa.runtime.middleware import LLMCallContext
 from nooa.runtime.request_view import request_messages
 from nooa.strategies import PredictStrategy
@@ -33,9 +32,7 @@ class _NoArgs(BaseModel):
 
 
 def bare_ctx(agent):
-    return LLMCallContext(
-        client=legacy_llm(agent.llm), runtime=agent.runtime, request=LLMRequest(turns=())
-    )
+    return LLMCallContext(client=agent.llm, runtime=agent.runtime, request=LLMRequest(turns=()))
 
 
 def setup(preserve=1):
@@ -48,7 +45,7 @@ def setup(preserve=1):
     ctx = LLMCallContext(
         agent=agent,
         runtime=agent.runtime,
-        client=legacy_llm(agent.llm),
+        client=agent.llm,
         request=LLMRequest(
             turns=(Input(parts=("PARENT PROJECTION ONLY",)),),
             tools=(Tool(name="parent_tool", description="Parent only.", parameters_model=_NoArgs),),
@@ -63,7 +60,7 @@ def carrying_source(agent, ctx, reply="summary"):
         update={
             "event_ids": frozenset(event.id for event in agent.event_manager.values()),
             "request": LLMRequest(turns=ctx.request.turns),
-            "client": legacy_llm(fake_llm(LLMResponse(content=reply))),
+            "client": fake_llm(LLMResponse(content=reply)),
         }
     )
 
