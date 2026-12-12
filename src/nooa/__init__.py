@@ -54,7 +54,6 @@ from nooa.decisions import (  # noqa: E402
     ChoiceDecision,
     Criteria,
     Decision,
-    DecisionClient,
     DecisionModel,
     DecisionModelRequiredError,
     DecisionRequest,
@@ -62,7 +61,7 @@ from nooa.decisions import (  # noqa: E402
     Instructions,
     ScoreDecision,
     Threshold,
-    UnifiedDecisionModel,
+    decisions_from_llm,
 )
 from nooa.decisions.context_view import DecisionContextView  # noqa: E402
 from nooa.decorators import strategy  # noqa: E402
@@ -244,7 +243,6 @@ __all__ = [
     "ChoiceDecision",
     "Criteria",
     "Decision",
-    "DecisionClient",
     "DecisionModel",
     "DecisionModelRequiredError",
     "DecisionRequest",
@@ -252,7 +250,7 @@ __all__ = [
     "Instructions",
     "ScoreDecision",
     "Threshold",
-    "UnifiedDecisionModel",
+    "decisions_from_llm",
     # Logging
     "enable_logging",
     # Visibility
