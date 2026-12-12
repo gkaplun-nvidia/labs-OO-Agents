@@ -107,13 +107,11 @@ from nooa.strategy_validation import (  # noqa: E402
 from nooa.token_counter import char_approximate_token_counter  # noqa: E402
 
 # Names loaded on first use. The strategies import CodeAct, which imports
-# the LLM client and LiteLLM (about two seconds); llm_config_chain touches
-# the llm_config / paths machinery. ``import nooa`` stays cheap, and
+# the LLM client and LiteLLM (about two seconds). ``import nooa`` stays cheap, and
 # ``from nooa import CodeActStrategy`` still works.
 # NOTE: ReflexionStrategy is experimental; it resolves to the
 # warning-emitting factory in nooa.experimental (below).
 if _typing.TYPE_CHECKING:  # the same names, for type checkers and IDEs
-    from nooa.llm_config import llm_config_chain
     from nooa.llm_types import LLMResponse
     from nooa.strategies import (
         CodeActStrategy,
@@ -145,8 +143,7 @@ _LAZY = {
     "retry_text_only_response": "nooa.strategies",
     "return_text_as_result": "nooa.strategies",
     "set_default_strategy": "nooa.strategies",
-    "LLMResponse": "nooa.llm_types",  # the class nooa.unifiedllm re-exports
-    "llm_config_chain": "nooa.llm_config",
+    "LLMResponse": "nooa.llm_types",
 }
 
 
@@ -170,7 +167,6 @@ def __getattr__(name):
 
 __all__ = [
     "__version__",
-    "llm_config_chain",  # Lazy (see _LAZY)
     # Types
     "ContextWindowStats",  # Re-exported from context_blocks
     "Context",  # Re-exported from context_blocks
@@ -195,7 +191,7 @@ __all__ = [
     "Channel",  # Named queue/event channel for agent input
     "QueueManager",  # Channel registry + race + status
     "QueueOutput",  # Event emitted by event-mode channels
-    "LLMResponse",  # Re-exported from unifiedllm
+    "LLMResponse",  # Lazy (see _LAZY): the stored assistant turn
     # Strategies
     "GenerationStrategy",
     "CodeActStrategy",

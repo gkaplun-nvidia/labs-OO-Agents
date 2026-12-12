@@ -34,6 +34,7 @@ from nooa.agentdoc import pformat, truncating_pformat
 from nooa.context_blocks.events import EventBase, ResultStatus, ToolCallEvent
 from nooa.events import LLMResponse, PythonOutput
 from nooa.interactive import AgentMessage
+from nooa.runtime.context_limits import llm_context_limits
 
 # ACP owns stdout for JSON-RPC; diagnostics belong on stderr, which is where
 # the logging default sends them.
@@ -290,7 +291,7 @@ class ACPEventBridge:
             return
         if self._cost_usd is not None:
             self._cost_usd = None if usage.cost_usd is None else self._cost_usd + usage.cost_usd
-        context_window = getattr(self.agent.llm, "context_window", None)
+        context_window = llm_context_limits(self.agent.llm).context_window
         if context_window is None:
             return
         self._enqueue(
