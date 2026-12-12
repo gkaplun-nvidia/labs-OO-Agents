@@ -811,12 +811,13 @@ def parse_results(path: Path, label: str) -> ArmResults:
 def env_extras() -> list[str]:
     """Install specs present in this venv but absent from `uv.lock`.
 
-    The NVIDIA model aliases the gate resolves through (`claude-haiku`,
-    `nemotron3-nano-30b`, …) ship in `nemo-oo-agents-nvidia`, which is installed
-    from a local path and deliberately not in the lock. A freshly synced
-    worktree would not have it, so those models would fail to resolve on the
-    baseline arm and the two sides would not be comparable. Mirroring whatever
-    the current env carries keeps both arms resolving the same aliases.
+    The model aliases the gate uses (`claude-haiku`, `nemotron3-nano-30b`, …)
+    come from the model_config.yaml chain, not from an installed package. A
+    package installed in this venv but not in the lock (for example from a
+    local path) would be missing from a freshly synced worktree, so the
+    baseline arm could run with different code than the current one.
+    Mirroring whatever the current env carries keeps both arms on the same
+    packages.
     """
     locked = {
         name.lower()
@@ -926,11 +927,13 @@ def run_capability_arm(
             ],
             cwd=tree,
         )
-        # Resolve every alias through the entry-point registry. This fails
-        # before any paid call and does not print model endpoints or secrets.
+        # Look every alias up in the model config files (model_config.yaml).
+        # This fails before any paid call and does not print model endpoints
+        # or secrets.
         alias_check = (
-            "from nooa.unifiedllm.registry import get_registry_config; "
-            f"names={models!r}; missing=[n for n in names if not get_registry_config(n)]; "
+            "from nooa.llm.loader import read_llm_config; "
+            f"names={models!r}; entries=read_llm_config(); "
+            "missing=[n for n in names if not entries.get(n)]; "
             "assert not missing, 'missing model aliases: '+','.join(missing)"
         )
         run([str(venv_python), "-c", alias_check], cwd=tree)

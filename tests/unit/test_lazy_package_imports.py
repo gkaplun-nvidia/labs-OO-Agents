@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-_HEAVY = ("litellm", "nooa.strategies", "nooa.unifiedllm")
+_HEAVY = ("litellm", "nooa.strategies")
 
 
 @pytest.mark.parametrize("statement", ["import nooa", "import nooa.runtime"])

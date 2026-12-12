@@ -54,7 +54,7 @@ def _nemo_relay_scope():
 
 
 # ---------------------------------------------------------------------------
-# Fake LLMResponse (mirrors unifiedllm.LLMResponse dataclass)
+# Fake stored assistant turn (nooa.llm_types.LLMResponse)
 # ---------------------------------------------------------------------------
 
 
@@ -137,10 +137,11 @@ class TestLLMRequestIntercepts:
     )
     async def test_noop_relay_roundtrip_preserves_response_identity(self, first):
         """The downstream client receives the original response after relay JSON."""
-        from nooa.llm_types import AssistantReasoning, LLMResponse
+        from nooa.llm import Reasoning
+        from nooa.llm_types import LLMResponse
 
         turn = LLMResponse(
-            parts=(AssistantReasoning(native={"encrypted_content": "opaque"}),),
+            parts=(Reasoning(native={"encrypted_content": "opaque"}),),
             replay_scope="responses:openai:test",
         )
         messages = [first, turn]
